@@ -175,6 +175,7 @@ export function buildMartReceipt(
   cashier: string,
   branch: ReceiptBranch | null,
   footer?: string | null,
+  till?: { tillNumber?: string | null; tillName?: string | null } | null,
 ) {
   const lines = (sale.lines || [])
     .map((line) => {
@@ -193,13 +194,21 @@ export function buildMartReceipt(
   const paymentText = payments.length
     ? payments.map((pay) => methodLabel(pay.method, pay.bankName)).join(", ")
     : "CASH";
+  const tillName = (till?.tillName || "").trim();
+  const tillNumber = (till?.tillNumber || "").trim();
+  const tillLine =
+    tillName && tillNumber && tillName.toUpperCase() !== tillNumber.toUpperCase()
+      ? `Till: ${tillName} (${tillNumber})`
+      : tillName || tillNumber
+        ? `Till: ${tillName || tillNumber}`
+        : "";
 
   return `${header(branch)}SALES RECEIPT
 
 Sales #: ${sale.receiptNumber || "-"}
 Type: COUNTER
 Time: ${new Date().toLocaleString()}
-Cashier: ${cashier || "-"}
+Cashier: ${cashier || "-"}${tillLine ? `\n${tillLine}` : ""}
 
 ${RULE}
 ITEMS

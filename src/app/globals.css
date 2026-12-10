@@ -39,30 +39,20 @@ button { cursor: pointer; }
 .top strong { font-size: 18px; margin-right: auto; }
 .top span, .top button { color: #fff; }
 .who-menu { position: relative; margin-left: 12px; }
-.top button.who {
+.top .who {
   display: flex; align-items: center; gap: 8px;
   border: 0; background: transparent; border-radius: 999px; padding: 4px 8px; color: #fff;
 }
-.top button.who:hover { background: rgba(255,255,255,0.12); }
 .who-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.who-drop {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
-  width: 280px; max-height: 420px; overflow: auto;
-  background: var(--surface); color: var(--ink); border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(20, 18, 31, 0.28); padding: 8px;
+.till-chip {
+  display: inline-flex; align-items: center; max-width: 180px;
+  padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.16);
+  font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.who-drop-label {
-  margin: 8px 8px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+.top .till-id-input {
+  width: 110px; min-width: 90px; flex: 0 0 auto;
+  padding: 8px 10px; border: 0; border-radius: 8px; color: var(--ink);
 }
-.who-drop-empty { margin: 0 8px 8px; color: var(--muted); font-size: 13px; }
-.top .who-drop button {
-  width: 100%; display: flex; justify-content: space-between; gap: 8px;
-  border: 0; background: transparent; color: var(--ink); border-radius: 8px; padding: 8px;
-  text-align: left;
-}
-.top .who-drop button span { color: var(--ink); }
-.top .who-drop button:hover { background: var(--tint); }
-.top .who-drop button:hover span { color: var(--ink); }
 .category-bar { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .category-bar h3 { margin: 0; }
 .back-arrow {
@@ -307,6 +297,38 @@ input:disabled, select:disabled, .field-btn:disabled { opacity: 0.4; cursor: not
 }
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 .actions button { flex: 1; }
+.scan-form {
+  display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;
+}
+.scan-field { flex: 1 1 220px; min-width: 180px; margin: 0; }
+.scan-tools {
+  display: flex; gap: 8px; flex: 0 0 auto; align-items: center;
+}
+.scan-tools button { white-space: nowrap; }
+.ticket-modal { width: min(560px, 100%); }
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;
+}
+.modal-head h2 { margin: 0; }
+.ticket-empty { margin: 8px 0 0; color: var(--muted); }
+.ticket-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  max-height: min(60vh, 420px);
+  overflow: auto;
+}
+.ticket-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 14px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--tint); color: var(--ink); text-align: left;
+}
+.ticket-card strong { font-size: 18px; color: var(--brand-dark); }
+.ticket-card span {
+  font-size: 13px; color: var(--muted);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ticket-card:hover { border-color: var(--brand-light); background: #fff; }
 .receipt { margin-top: 12px; padding: 12px; background: white; border-radius: 12px; border: 1px solid var(--border); }
 .receipt-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .receipt-bar strong { color: var(--brand-dark); }

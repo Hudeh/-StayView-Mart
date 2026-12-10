@@ -9,12 +9,13 @@ import { StayViewMartMark } from "@/components/StayViewMark";
 import { propertyPath, getPropertyCode } from "@/lib/property";
 import { buildMartReceipt, printMartReceipt, receiptBranch, receiptSettings } from "@/lib/receipt";
 import { cashierName, clearSession, getToken } from "@/lib/session";
+import { loadTillIdentity, saveTillIdentity, tillLabel } from "@/lib/till";
 
 const LOCK_KEY = "mart-screen-locked";
 
 const DRAWER = gql`
   query currentMartDrawer {
-    currentMartDrawer { id status openingFloat }
+    currentMartDrawer { id status tillNumber tillName openingFloat }
   }
 `;
 
@@ -126,8 +127,10 @@ const HELD = gql`
 `;
 
 const OPEN_DRAWER = gql`
-  mutation openMartDrawer($openingFloat: String) {
-    openMartDrawer(openingFloat: $openingFloat) { drawer { id status openingFloat } }
+  mutation openMartDrawer($openingFloat: String, $tillName: String, $tillNumber: String) {
+    openMartDrawer(openingFloat: $openingFloat, tillName: $tillName, tillNumber: $tillNumber) {
+      drawer { id status tillNumber tillName openingFloat }
+    }
   }
 `;
 
@@ -394,7 +397,11 @@ export default function TillPage() {
   const [loyaltyPhone, setLoyaltyPhone] = useState("");
   const [redeemPoints, setRedeemPoints] = useState("");
   const [floatAmount, setFloatAmount] = useState("0");
+  const [tillNumber, setTillNumber] = useState("");
+  const [tillName, setTillName] = useState("");
   const [heldId, setHeldId] = useState<string | null>(null);
+  const [heldModal, setHeldModal] = useState(false);
+  const [shiftSalesModal, setShiftSalesModal] = useState(false);
   const [receipt, setReceipt] = useState<Sale | null>(null);
   const [receiptRecalled, setReceiptRecalled] = useState(false);
   const [printsUsed, setPrintsUsed] = useState(0);
@@ -409,7 +416,6 @@ export default function TillPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [working, setWorking] = useState<"pay" | "hold" | null>(null);
-  const [cashierMenu, setCashierMenu] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [categoryName, setCategoryName] = useState("");
   const [unknownBarcode, setUnknownBarcode] = useState("");
@@ -425,7 +431,6 @@ export default function TillPage() {
   const [smartSource, setSmartSource] = useState("");
   const [smartCategoryId, setSmartCategoryId] = useState("");
   const [smartCategoryQuery, setSmartCategoryQuery] = useState("");
-  const cashierMenuRef = useRef<HTMLDivElement>(null);
 
   const drawerQuery = useQuery(DRAWER, { skip: !getToken() });
   const cashierQuery = useQuery(CASHIER, { skip: !getToken() });
@@ -459,19 +464,38 @@ export default function TillPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!cashierMenu) return;
-    const close = (event: MouseEvent) => {
-      if (!cashierMenuRef.current?.contains(event.target as Node)) setCashierMenu(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [cashierMenu]);
+    const saved = loadTillIdentity();
+    if (saved.tillNumber) setTillNumber(saved.tillNumber);
+    if (saved.tillName) setTillName(saved.tillName);
+  }, []);
 
   const drawer = drawerQuery.data?.currentMartDrawer;
   const cashier = cashierQuery.data?.currentMartCashier;
   const displayName = cashier?.fullName || cashierName();
   const slipSettings = receiptSettings(headerQuery.data);
   const printLimitReached = printsUsed >= slipSettings.maxPrints;
+  const activeTill = {
+    tillNumber: (drawer?.tillNumber || tillNumber || "").trim(),
+    tillName: (drawer?.tillName || tillName || "").trim(),
+  };
+  const activeTillLabel = tillLabel(activeTill);
+  const heldTickets = (heldQuery.data?.listHeldMartTickets || []) as Sale[];
+  const shiftSales = (shiftSalesQuery.data?.martDrawerSales ||
+    shiftSalesQuery.data?.data?.martDrawerSales ||
+    []) as Sale[];
+
+  useEffect(() => {
+    if (!drawer) return;
+    const next = {
+      tillNumber: (drawer.tillNumber || "").trim(),
+      tillName: (drawer.tillName || "").trim(),
+    };
+    if (next.tillNumber || next.tillName) {
+      saveTillIdentity(next);
+      if (next.tillNumber) setTillNumber(next.tillNumber);
+      if (next.tillName) setTillName(next.tillName);
+    }
+  }, [drawer?.id, drawer?.tillNumber, drawer?.tillName]);
 
   function slipFor(sale: Sale, footer = slipSettings.footer, source: unknown = headerQuery.data) {
     return buildMartReceipt(
@@ -479,7 +503,21 @@ export default function TillPage() {
       displayName,
       receiptBranch(source) || { branchAlias: getPropertyCode() },
       footer,
+      activeTill,
     );
+  }
+
+  function drawerVars() {
+    const identity = {
+      tillNumber: tillNumber.trim(),
+      tillName: tillName.trim(),
+    };
+    saveTillIdentity(identity);
+    return {
+      openingFloat: floatAmount || "0",
+      tillNumber: identity.tillNumber || null,
+      tillName: identity.tillName || null,
+    };
   }
 
   function closeReceipt() {
@@ -736,7 +774,7 @@ export default function TillPage() {
 
   async function ensureDrawer() {
     if (drawerQuery.data?.currentMartDrawer) return;
-    await openDrawer({ variables: { openingFloat: floatAmount || "0" } });
+    await openDrawer({ variables: drawerVars() });
     await drawerQuery.refetch();
   }
 
@@ -815,7 +853,8 @@ export default function TillPage() {
   }
 
   async function recall(saleId: string) {
-    setCashierMenu(false);
+    setHeldModal(false);
+    setShiftSalesModal(false);
     setError("");
     try {
       const result = await recallSale({ variables: { saleId }, fetchPolicy: "network-only" });
@@ -953,6 +992,20 @@ export default function TillPage() {
         <div className="row no-print">
           {!drawer ? (
             <>
+              <input
+                value={tillNumber}
+                onChange={(event) => setTillNumber(event.target.value.toUpperCase())}
+                placeholder="Till #"
+                aria-label="Till number"
+                className="till-id-input"
+              />
+              <input
+                value={tillName}
+                onChange={(event) => setTillName(event.target.value)}
+                placeholder="Till name"
+                aria-label="Till name"
+                className="till-id-input"
+              />
               <input value={floatAmount} onChange={(event) => setFloatAmount(event.target.value)} placeholder="Opening float" />
               <button
                 className="icon-btn"
@@ -960,8 +1013,13 @@ export default function TillPage() {
                 aria-label="Open drawer"
                 title="Open drawer"
                 onClick={async () => {
-                  await openDrawer({ variables: { openingFloat: floatAmount || "0" } });
-                  drawerQuery.refetch();
+                  try {
+                    setError("");
+                    await openDrawer({ variables: drawerVars() });
+                    await drawerQuery.refetch();
+                  } catch (err) {
+                    setError(errorText(err));
+                  }
                 }}
                 disabled={opening}
               >
@@ -969,20 +1027,23 @@ export default function TillPage() {
               </button>
             </>
           ) : (
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label="End shift"
-              title="End shift"
-              onClick={() => {
-                setCountedCash("0");
-                setShiftError("");
-                setShiftOpen(true);
-              }}
-              disabled={closing}
-            >
-              <HeaderIcon name="end" />
-            </button>
+            <>
+              {activeTillLabel ? <span className="till-chip" title="This till">{activeTillLabel}</span> : null}
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="End shift"
+                title="End shift"
+                onClick={() => {
+                  setCountedCash("0");
+                  setShiftError("");
+                  setShiftOpen(true);
+                }}
+                disabled={closing}
+              >
+                <HeaderIcon name="end" />
+              </button>
+            </>
           )}
           <button
             className="icon-btn"
@@ -1013,59 +1074,22 @@ export default function TillPage() {
           </button>
           <NightToggle />
         </div>
-        <div className="who-menu" ref={cashierMenuRef}>
-          <button
-            className="who"
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={cashierMenu}
-            onClick={() => setCashierMenu((open) => !open)}
-          >
+        <div className="who-menu">
+          <div className="who">
             {photoUrl ? (
               <img className="avatar" src={photoUrl} alt="" />
             ) : (
               <span className="avatar" aria-hidden="true">{initials || "M"}</span>
             )}
             <span className="who-name">{displayName}</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" />
-            </svg>
-          </button>
-          {cashierMenu ? (
-            <div className="who-drop" role="menu">
-              <p className="who-drop-label">Held tickets</p>
-              {(heldQuery.data?.listHeldMartTickets || []).length === 0 ? (
-                <p className="who-drop-empty">No held tickets</p>
-              ) : (
-                (heldQuery.data?.listHeldMartTickets || []).slice(0, 12).map((sale: Sale) => (
-                  <button type="button" key={sale.id} onClick={() => void recall(sale.id)}>
-                    <span>{sale.receiptNumber}</span>
-                    <span>{money(Number(sale.total))}</span>
-                  </button>
-                ))
-              )}
-              <p className="who-drop-label">This shift</p>
-              {(shiftSalesQuery.data?.martDrawerSales || shiftSalesQuery.data?.data?.martDrawerSales || []).length === 0 ? (
-                <p className="who-drop-empty">No sales this shift</p>
-              ) : (
-                (shiftSalesQuery.data?.martDrawerSales || shiftSalesQuery.data?.data?.martDrawerSales || []).map(
-                  (sale: Sale) => (
-                    <button type="button" key={sale.id} onClick={() => void recall(sale.id)}>
-                      <span>{sale.receiptNumber}</span>
-                      <span>{money(Number(sale.total))}</span>
-                    </button>
-                  ),
-                )
-              )}
-            </div>
-          ) : null}
+          </div>
         </div>
       </header>
 
       <main className="till">
         <section className="panel scan">
-          <form onSubmit={onScan}>
-            <label>
+          <form onSubmit={onScan} className="scan-form">
+            <label className="scan-field">
               Scan or search
               <input
                 ref={scanRef}
@@ -1078,8 +1102,29 @@ export default function TillPage() {
                 autoFocus
               />
             </label>
-            <div className="actions no-print">
-              <button className="primary" type="submit">Add</button>
+            <div className="scan-tools no-print">
+            <button className="primary" type="submit">Add</button>
+              <button
+                className="ghost"
+                type="button"
+                onClick={() => {
+                  setHeldModal(true);
+                  void heldQuery.refetch();
+                }}
+              >
+                Held{heldTickets.length ? ` (${heldTickets.length})` : ""}
+              </button>
+              <button
+                className="ghost"
+                type="button"
+                onClick={() => {
+                  setShiftSalesModal(true);
+                  void shiftSalesQuery.refetch();
+                }}
+              >
+                Shift
+              </button>
+             
             </div>
           </form>
           <div className="hits">
@@ -1558,6 +1603,64 @@ export default function TillPage() {
                 Void sale
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+      {heldModal ? (
+        <div className="modal-back" role="presentation" onClick={() => setHeldModal(false)}>
+          <div className="modal ticket-modal" role="dialog" aria-label="Held tickets" onClick={(event) => event.stopPropagation()}>
+            <div className="modal-head">
+              <h2>Held tickets</h2>
+              <button className="receipt-close" type="button" aria-label="Close" onClick={() => setHeldModal(false)}>
+                ×
+              </button>
+            </div>
+            {heldTickets.length === 0 ? (
+              <p className="ticket-empty">No held tickets</p>
+            ) : (
+              <div className="ticket-grid">
+                {heldTickets.map((sale) => (
+                  <button
+                    className="ticket-card"
+                    type="button"
+                    key={sale.id}
+                    onClick={() => void recall(sale.id)}
+                  >
+                    <strong>{money(Number(sale.total))}</strong>
+                    <span>{sale.receiptNumber}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+      {shiftSalesModal ? (
+        <div className="modal-back" role="presentation" onClick={() => setShiftSalesModal(false)}>
+          <div className="modal ticket-modal" role="dialog" aria-label="Shift sales" onClick={(event) => event.stopPropagation()}>
+            <div className="modal-head">
+              <h2>This shift</h2>
+              <button className="receipt-close" type="button" aria-label="Close" onClick={() => setShiftSalesModal(false)}>
+                ×
+              </button>
+            </div>
+            {shiftSales.length === 0 ? (
+              <p className="ticket-empty">No sales this shift</p>
+            ) : (
+              <div className="ticket-grid">
+                {shiftSales.map((sale) => (
+                  <button
+                    className="ticket-card"
+                    type="button"
+                    key={sale.id}
+                    onClick={() => void recall(sale.id)}
+                  >
+                    <strong>{money(Number(sale.total))}</strong>
+                    <span>{sale.receiptNumber}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       ) : null}
