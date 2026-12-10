@@ -483,6 +483,12 @@ export default function TillPage() {
   const shiftSales = (shiftSalesQuery.data?.martDrawerSales ||
     shiftSalesQuery.data?.data?.martDrawerSales ||
     []) as Sale[];
+  const banks = (banksQuery.data?.martBanks || banksQuery.data?.data?.martBanks || []) as {
+    id: string;
+    name: string;
+    accountNumber?: string | null;
+  }[];
+  const hasBanks = banks.length > 0;
 
   useEffect(() => {
     if (!drawer) return;
@@ -1344,9 +1350,10 @@ export default function TillPage() {
               <button
                 className="field-btn"
                 type="button"
-                disabled={itemCount < 1}
+                disabled={itemCount < 1 || !hasBanks}
+                title={hasBanks ? "Select bank" : "Add a bank in Mart setup first"}
                 onClick={() => {
-                  if (itemCount < 1) return;
+                  if (itemCount < 1 || !hasBanks) return;
                   setBankPick(transferBank);
                   setBankAmount(transfer);
                   setBankOpen(true);
@@ -1391,23 +1398,19 @@ export default function TillPage() {
             <h2 id="bank-title">Transfer</h2>
             <p>Select the bank and enter the amount.</p>
             <div className="bank-grid">
-              {(banksQuery.data?.martBanks || banksQuery.data?.data?.martBanks || []).map(
-                (bank: { id: string; name: string; accountNumber?: string | null }) => (
-                  <button
-                    className={bankPick === bank.name ? "bank-card on" : "bank-card"}
-                    type="button"
-                    key={bank.id}
-                    onClick={() => setBankPick(bank.name)}
-                  >
-                    <strong>{bank.name}</strong>
-                    {bank.accountNumber ? <small>{bank.accountNumber}</small> : null}
-                  </button>
-                ),
-              )}
+              {banks.map((bank) => (
+                <button
+                  className={bankPick === bank.name ? "bank-card on" : "bank-card"}
+                  type="button"
+                  key={bank.id}
+                  onClick={() => setBankPick(bank.name)}
+                >
+                  <strong>{bank.name}</strong>
+                  {bank.accountNumber ? <small>{bank.accountNumber}</small> : null}
+                </button>
+              ))}
             </div>
-            {(banksQuery.data?.martBanks || banksQuery.data?.data?.martBanks || []).length === 0 ? (
-              <p>Add transfer banks in Mart setup.</p>
-            ) : null}
+            {!hasBanks ? <p>Add transfer banks in Mart setup.</p> : null}
             <label>
               Amount
               <input
@@ -1415,13 +1418,14 @@ export default function TillPage() {
                 onChange={(event) => setBankAmount(event.target.value)}
                 inputMode="decimal"
                 autoFocus
+                disabled={!hasBanks}
               />
             </label>
             <div className="actions">
               <button className="ghost" type="button" onClick={() => setBankOpen(false)}>
                 Cancel
               </button>
-              <button className="primary" type="button" onClick={confirmTransfer}>
+              <button className="primary" type="button" onClick={confirmTransfer} disabled={!hasBanks || !bankPick}>
                 Use this bank
               </button>
             </div>
