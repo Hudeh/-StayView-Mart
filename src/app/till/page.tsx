@@ -120,7 +120,7 @@ const LOYALTY = gql`
 const HELD = gql`
   query listHeldMartTickets {
     listHeldMartTickets {
-      id receiptNumber total
+      id receiptNumber total createdAt
       lines { productId variantId name barcode quantity unitPrice }
     }
   }
@@ -199,7 +199,7 @@ const BANKS = gql`
 const SHIFT_SALES = gql`
   query martDrawerSales {
     martDrawerSales {
-      id receiptNumber total status
+      id receiptNumber total status createdAt
     }
   }
 `;
@@ -256,6 +256,7 @@ type Sale = {
   total: string;
   changeAmount?: string;
   status?: string;
+  createdAt?: string | null;
   lines?: {
     productId: string;
     variantId?: string | null;
@@ -276,6 +277,19 @@ function pointText(value?: string | null) {
 
 function money(value: number) {
   return value.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function ticketWhen(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function stockAmount(value?: string | null) {
@@ -1623,17 +1637,21 @@ export default function TillPage() {
               <p className="ticket-empty">No held tickets</p>
             ) : (
               <div className="ticket-grid">
-                {heldTickets.map((sale) => (
-                  <button
-                    className="ticket-card"
-                    type="button"
-                    key={sale.id}
-                    onClick={() => void recall(sale.id)}
-                  >
-                    <strong>{money(Number(sale.total))}</strong>
-                    <span>{sale.receiptNumber}</span>
-                  </button>
-                ))}
+                {heldTickets.map((sale) => {
+                  const when = ticketWhen(sale.createdAt);
+                  return (
+                    <button
+                      className="ticket-card"
+                      type="button"
+                      key={sale.id}
+                      onClick={() => void recall(sale.id)}
+                    >
+                      <strong>{money(Number(sale.total))}</strong>
+                      <span>{sale.receiptNumber}</span>
+                      {when ? <small>{when}</small> : null}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1652,17 +1670,21 @@ export default function TillPage() {
               <p className="ticket-empty">No tickets on this shift</p>
             ) : (
               <div className="ticket-grid">
-                {shiftSales.map((sale) => (
-                  <button
-                    className="ticket-card"
-                    type="button"
-                    key={sale.id}
-                    onClick={() => void recall(sale.id)}
-                  >
-                    <strong>{money(Number(sale.total))}</strong>
-                    <span>{sale.receiptNumber}</span>
-                  </button>
-                ))}
+                {shiftSales.map((sale) => {
+                  const when = ticketWhen(sale.createdAt);
+                  return (
+                    <button
+                      className="ticket-card"
+                      type="button"
+                      key={sale.id}
+                      onClick={() => void recall(sale.id)}
+                    >
+                      <strong>{money(Number(sale.total))}</strong>
+                      <span>{sale.receiptNumber}</span>
+                      {when ? <small>{when}</small> : null}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
