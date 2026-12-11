@@ -222,7 +222,7 @@ function ensureSilentPrintWindow() {
     show: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false },
   });
-  const blank = "<!DOCTYPE html><html><body><pre id='c' style='font-family:monospace;font-size:12px;width:80mm'></pre></body></html>";
+  const blank = "<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body{margin:0;padding:0;background:#fff;color:#000}pre{margin:0;width:72mm;font-family:'Courier New',Courier,monospace;font-size:12px;font-weight:700;line-height:1.25;white-space:pre;color:#000;background:#fff}@page{size:80mm auto;margin:2mm}</style></head><body><pre id='c'></pre></body></html>";
   return silentPrintWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(blank)}`);
 }
 
@@ -244,7 +244,7 @@ function terminalMac() {
 ipcMain.handle("get-terminal-mac", () => terminalMac());
 
 function receiptBytes(plainText) {
-  const columns = 39;
+  const columns = 48;
   const ascii = String(plainText || "")
     .replace(/[\u2500-\u257F]/g, "-")
     .replace(/[\u2010-\u2015\u2212]/g, "-")
@@ -284,7 +284,9 @@ function receiptBytes(plainText) {
     Buffer.from([0x1b, 0x40]),
     Buffer.from([0x1b, 0x61, 0x00]),
     Buffer.from([0x1b, 0x4d, 0x00]),
+    Buffer.from([0x1b, 0x45, 0x01]),
     body,
+    Buffer.from([0x1b, 0x45, 0x00]),
     Buffer.from([0x0a, 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]),
   ]);
 }

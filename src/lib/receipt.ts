@@ -22,8 +22,8 @@ export type ReceiptSale = {
   payments?: { method: string; amount: string; bankName?: string | null }[] | null;
 };
 
-const RULE = "--------------------------------";
-const WIDTH = 32;
+const PAPER_COLS = 48;
+const RULE = "-".repeat(PAPER_COLS);
 
 function money(value: number) {
   const amount = Number.isFinite(value) ? value : 0;
@@ -44,19 +44,19 @@ function wrapLeft(text: string) {
   if (!clean) return [] as string[];
   const pieces: string[] = [];
   clean.split(" ").forEach((word) => {
-    if (word.length <= WIDTH) {
+    if (word.length <= PAPER_COLS) {
       pieces.push(word);
       return;
     }
-    for (let index = 0; index < word.length; index += WIDTH) {
-      pieces.push(word.slice(index, index + WIDTH));
+    for (let index = 0; index < word.length; index += PAPER_COLS) {
+      pieces.push(word.slice(index, index + PAPER_COLS));
     }
   });
   const lines: string[] = [];
   let current = "";
   pieces.forEach((word) => {
     const next = current ? `${current} ${word}` : word;
-    if (next.length > WIDTH && current) {
+    if (next.length > PAPER_COLS && current) {
       lines.push(current);
       current = word;
     } else {
@@ -99,8 +99,13 @@ function header(details: ReceiptBranch | null | undefined) {
 }
 
 function itemLine(name: string, price: string) {
-  const gap = 34 - name.length - price.length;
+  const gap = PAPER_COLS - name.length - price.length;
   return name + " ".repeat(Math.max(1, gap)) + price;
+}
+
+function totalLine(label: string, value: string) {
+  const gap = PAPER_COLS - label.length - value.length;
+  return label + " ".repeat(Math.max(1, gap)) + value;
 }
 
 function methodLabel(method: string, bankName?: string | null) {
@@ -218,14 +223,14 @@ ${lines || "-"}
 ${RULE}
 TOTALS
 ${RULE}
-Subtotal:        ${money(subtotal).padStart(15)}
-Tax:             ${money(tax).padStart(15)}
-${discount > 0 ? `Discount:        -${money(discount).padStart(14)}\n` : ""}${RULE}
-TOTAL:           ${money(total).padStart(15)}
+${totalLine("Subtotal:", money(subtotal))}
+${totalLine("Tax:", money(tax))}
+${discount > 0 ? `${totalLine("Discount:", `-${money(discount)}`)}\n` : ""}${RULE}
+${totalLine("TOTAL:", money(total))}
 ${RULE}
 
 Payment Method: ${paymentText}
-${tendered > 0 ? `Tendered:        ${money(tendered).padStart(15)}\n` : ""}${change > 0 ? `Change:          ${money(change).padStart(15)}\n` : ""}${footerText(footer)}`;
+${tendered > 0 ? `${totalLine("Tendered:", money(tendered))}\n` : ""}${change > 0 ? `${totalLine("Change:", money(change))}\n` : ""}${footerText(footer)}`;
 }
 
 function footerText(footer?: string | null) {
@@ -258,9 +263,14 @@ export async function printMartReceipt(plainText: string): Promise<boolean> {
   const printWindow = window.open("", "", "width=400,height=600");
   if (!printWindow) return false;
   printWindow.document.write(`<!DOCTYPE html><html><head><title>POS Receipt</title><style>
-    body { font-family: 'Courier New', monospace; margin: 0; padding: 10px; width: 80mm; max-width: 100%; background: white; color: black; }
-    pre { margin: 0; font-size: 12px; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; text-align: left; }
-    @media print { body { width: 80mm; margin: 0; padding: 0; } @page { size: 80mm auto; margin: 0; } }
+    html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+    pre {
+      margin: 0; padding: 0; width: 72mm; max-width: 100%;
+      font-family: 'Courier New', Courier, monospace; font-size: 12px; font-weight: 700;
+      line-height: 1.25; white-space: pre; color: #000; background: #fff;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    @media print { pre { width: 72mm; color: #000; font-weight: 700; } @page { size: 80mm auto; margin: 2mm; } }
   </style></head><body><pre>${escapeHtml(plainText)}</pre>
   <script>window.print(); window.onafterprint = function() { window.close(); };</script></body></html>`);
   printWindow.document.close();

@@ -343,8 +343,8 @@ input:disabled, select:disabled, .field-btn:disabled { opacity: 0.4; cursor: not
 .receipt-actions button { flex: 1; }
 .receipt-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
 .receipt-slip {
-  margin: 0; font-family: "Courier New", monospace; font-size: 12px; line-height: 1.4;
-  white-space: pre-wrap; width: 80mm; max-width: 100%; color: black; text-align: left;
+  margin: 0; font-family: "Courier New", Courier, monospace; font-size: 12px; font-weight: 700;
+  line-height: 1.25; white-space: pre; width: 72mm; max-width: 100%; color: #000; text-align: left;
 }
 .night-float {
   position: fixed; top: 16px; right: 16px; z-index: 5;
