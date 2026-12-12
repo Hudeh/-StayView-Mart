@@ -53,6 +53,32 @@ button { cursor: pointer; }
   width: 110px; min-width: 90px; flex: 0 0 auto;
   padding: 8px 10px; border: 0; border-radius: 8px; color: var(--ink);
 }
+.top .text-btn {
+  flex: 0 0 auto; border: 0; border-radius: 999px; padding: 8px 12px;
+  background: rgba(255,255,255,0.16); color: #fff; font-size: 13px; font-weight: 600;
+}
+.top .text-btn:hover { background: rgba(255,255,255,0.28); }
+.customer-screen {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: var(--background);
+}
+.customer-card {
+  width: min(760px, 100%); background: var(--surface); border-radius: 24px;
+  padding: 28px; box-shadow: 0 16px 40px rgba(20, 18, 31, 0.12);
+}
+.customer-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.customer-card-head h1 { margin: 0; color: var(--brand-dark); font-size: 32px; }
+.customer-card-head span { color: var(--muted); font-size: 20px; font-weight: 700; }
+.customer-cart { max-height: none; margin: 20px 0; }
+.customer-empty { margin: 12px 0; color: var(--muted); font-size: 22px; }
+.customer-line { padding: 16px; font-size: 22px; }
+.customer-line small { color: var(--muted); font-size: 16px; }
+.customer-due-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  border-top: 1px solid var(--border); padding-top: 16px;
+}
+.customer-due-row span:first-child { font-size: 20px; color: var(--muted); }
+.customer-due-row .due { font-size: 40px; }
 .category-bar { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .category-bar h3 { margin: 0; }
 .back-arrow {

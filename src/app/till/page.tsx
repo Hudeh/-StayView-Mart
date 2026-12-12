@@ -9,6 +9,7 @@ import { StayViewMartMark } from "@/components/StayViewMark";
 import { propertyPath, getPropertyCode } from "@/lib/property";
 import { buildMartReceipt, printMartReceipt, receiptBranch, receiptSettings } from "@/lib/receipt";
 import { cashierName, clearSession, getToken } from "@/lib/session";
+import { openCustomerDisplay, publishCustomerCart } from "@/lib/customerDisplay";
 import { loadTillIdentity, saveTillIdentity, tillLabel } from "@/lib/till";
 
 const LOCK_KEY = "mart-screen-locked";
@@ -576,6 +577,17 @@ export default function TillPage() {
   const itemCount = cart.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
   const itemCountLabel = Number.isInteger(itemCount) ? String(itemCount) : String(Math.round(itemCount * 1000) / 1000);
 
+  useEffect(() => {
+    publishCustomerCart({
+      lines: cart.map((line) => ({
+        name: line.name,
+        quantity: line.quantity,
+        lineTotal: Number(line.unitPrice) * line.quantity,
+      })),
+      due,
+    });
+  }, [cart, due]);
+
   const lineInput = useMemo(
     () =>
       cart.map((line) => ({
@@ -1065,6 +1077,13 @@ export default function TillPage() {
               </button>
             </>
           )}
+          <button
+            className="text-btn"
+            type="button"
+            onClick={openCustomerDisplay}
+          >
+            Customer screen
+          </button>
           <button
             className="icon-btn"
             type="button"
