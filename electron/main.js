@@ -253,36 +253,18 @@ function receiptBytes(plainText) {
     .replace(/\r/g, "\n")
     .replace(/[^\n\x20-\x7E]/g, "");
   const wrapped = ascii.split("\n").flatMap((line) => {
-    const clean = line.trim();
-    if (!clean) return [""];
-    const pieces = [];
-    clean.split(/\s+/).forEach((word) => {
-      if (word.length <= columns) {
-        pieces.push(word);
-        return;
-      }
-      for (let index = 0; index < word.length; index += columns) {
-        pieces.push(word.slice(index, index + columns));
-      }
-    });
+    if (line.length <= columns) return [line];
     const rows = [];
-    let current = "";
-    pieces.forEach((word) => {
-      const next = current ? `${current} ${word}` : word;
-      if (next.length > columns && current) {
-        rows.push(current);
-        current = word;
-      } else {
-        current = next;
-      }
-    });
-    if (current) rows.push(current);
+    for (let index = 0; index < line.length; index += columns) {
+      rows.push(line.slice(index, index + columns));
+    }
     return rows;
   });
   const body = Buffer.from(`${wrapped.join("\n")}\n`, "ascii");
   return Buffer.concat([
     Buffer.from([0x1b, 0x40]),
     Buffer.from([0x1b, 0x61, 0x00]),
+    Buffer.from([0x1d, 0x4c, 0x00, 0x00]),
     Buffer.from([0x1b, 0x4d, 0x00]),
     Buffer.from([0x1b, 0x45, 0x01]),
     body,

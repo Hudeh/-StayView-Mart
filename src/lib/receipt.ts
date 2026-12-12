@@ -98,14 +98,22 @@ function header(details: ReceiptBranch | null | undefined) {
   return `${lines.join("\n")}\n${RULE}\n`;
 }
 
-function itemLine(name: string, price: string) {
-  const gap = PAPER_COLS - name.length - price.length;
-  return name + " ".repeat(Math.max(1, gap)) + price;
+function columnsLine(left: string, right: string) {
+  const label = left.replace(/\s+$/g, "");
+  const value = right.trim();
+  const gap = PAPER_COLS - label.length - value.length;
+  if (gap >= 1) return label + " ".repeat(gap) + value;
+  const room = Math.max(0, PAPER_COLS - value.length - 1);
+  return `${label.slice(0, room)} ${value}`;
 }
 
-function totalLine(label: string, value: string) {
-  const gap = PAPER_COLS - label.length - value.length;
-  return label + " ".repeat(Math.max(1, gap)) + value;
+function itemLine(name: string, price: string) {
+  const value = price.trim();
+  const budget = Math.max(1, PAPER_COLS - value.length - 1);
+  if (name.length <= budget) return columnsLine(name, value);
+  const head = name.slice(0, budget);
+  const tail = wrapLeft(name.slice(budget).trim());
+  return [columnsLine(head, value), ...tail].join("\n");
 }
 
 function methodLabel(method: string, bankName?: string | null) {
@@ -223,14 +231,14 @@ ${lines || "-"}
 ${RULE}
 TOTALS
 ${RULE}
-${totalLine("Subtotal:", money(subtotal))}
-${totalLine("Tax:", money(tax))}
-${discount > 0 ? `${totalLine("Discount:", `-${money(discount)}`)}\n` : ""}${RULE}
-${totalLine("TOTAL:", money(total))}
+${columnsLine("Subtotal:", money(subtotal))}
+${columnsLine("Tax:", money(tax))}
+${discount > 0 ? `${columnsLine("Discount:", `-${money(discount)}`)}\n` : ""}${RULE}
+${columnsLine("TOTAL:", money(total))}
 ${RULE}
 
 Payment Method: ${paymentText}
-${tendered > 0 ? `${totalLine("Tendered:", money(tendered))}\n` : ""}${change > 0 ? `${totalLine("Change:", money(change))}\n` : ""}${footerText(footer)}`;
+${tendered > 0 ? `${columnsLine("Tendered:", money(tendered))}\n` : ""}${change > 0 ? `${columnsLine("Change:", money(change))}\n` : ""}${footerText(footer)}`;
 }
 
 function footerText(footer?: string | null) {

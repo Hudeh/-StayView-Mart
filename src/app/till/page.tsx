@@ -1661,13 +1661,13 @@ export default function TillPage() {
         <div className="modal-back" role="presentation" onClick={() => setShiftSalesModal(false)}>
           <div className="modal ticket-modal" role="dialog" aria-label="Shift sales" onClick={(event) => event.stopPropagation()}>
             <div className="modal-head">
-              <h2>Tickets on this shift</h2>
+              <h2>Items sold on shift</h2>
               <button className="receipt-close" type="button" aria-label="Close" onClick={() => setShiftSalesModal(false)}>
                 ×
               </button>
             </div>
             {shiftSales.length === 0 ? (
-              <p className="ticket-empty">No tickets on this shift</p>
+              <p className="ticket-empty">No items sold on this shift</p>
             ) : (
               <div className="ticket-grid">
                 {shiftSales.map((sale) => {
