@@ -36,7 +36,9 @@ button { cursor: pointer; }
   display: flex; justify-content: space-between; align-items: center;
   padding: 12px 16px; background: var(--brand); color: white;
 }
-.top strong { font-size: 18px; margin-right: auto; }
+.till-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+.till-brand img { width: 36px; height: 36px; border-radius: 8px; background: #fff; }
+.top .till-brand strong { font-size: 18px; margin: 0; }
 .top span, .top button { color: #fff; }
 .who-menu { position: relative; margin-left: 12px; }
 .top .who {
@@ -58,18 +60,31 @@ button { cursor: pointer; }
   background: rgba(255,255,255,0.16); color: #fff; font-size: 13px; font-weight: 600;
 }
 .top .text-btn:hover { background: rgba(255,255,255,0.28); }
+.customer-shell { height: 100vh; display: flex; flex-direction: column; background: var(--background); overflow: hidden; }
+.customer-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 24px; background: var(--brand); color: #fff;
+}
+.customer-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.customer-brand img { width: 44px; height: 44px; border-radius: 10px; background: #fff; }
+.customer-brand strong { font-size: 22px; }
+.customer-clock { text-align: center; }
+.customer-clock span { display: block; font-size: 13px; opacity: 0.9; }
+.customer-clock strong { font-size: 22px; font-weight: 700; }
+.customer-cashier { font-size: 18px; font-weight: 700; text-align: right; }
 .customer-screen {
-  min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  padding: 24px; background: var(--background);
+  flex: 1; display: flex; min-height: 0;
+  padding: 0; background: var(--background);
 }
 .customer-card {
-  width: min(760px, 100%); background: var(--surface); border-radius: 24px;
-  padding: 28px; box-shadow: 0 16px 40px rgba(20, 18, 31, 0.12);
+  width: 100%; height: 100%; background: var(--surface); border-radius: 0;
+  padding: 28px 32px; box-shadow: none;
+  display: flex; flex-direction: column; min-height: 0;
 }
 .customer-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .customer-card-head h1 { margin: 0; color: var(--brand-dark); font-size: 32px; }
 .customer-card-head span { color: var(--muted); font-size: 20px; font-weight: 700; }
-.customer-cart { max-height: none; margin: 20px 0; }
+.customer-cart { flex: 1; max-height: none; margin: 20px 0; overflow: auto; }
 .customer-empty { margin: 12px 0; color: var(--muted); font-size: 22px; }
 .customer-line { padding: 16px; font-size: 22px; }
 .customer-line small { color: var(--muted); font-size: 16px; }
@@ -79,6 +94,12 @@ button { cursor: pointer; }
 }
 .customer-due-row span:first-child { font-size: 20px; color: var(--muted); }
 .customer-due-row .due { font-size: 40px; }
+.customer-pay {
+  display: grid; gap: 10px; margin-top: 14px;
+}
+.customer-pay div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.customer-pay span { color: var(--muted); font-size: 18px; }
+.customer-pay strong { font-size: 22px; color: var(--brand-dark); }
 .category-bar { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .category-bar h3 { margin: 0; }
 .back-arrow {

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { NightToggle } from "@/components/NightToggle";
 import { PinDigits } from "@/components/PinDigits";
-import { StayViewMartMark } from "@/components/StayViewMark";
 import { propertyPath, getPropertyCode } from "@/lib/property";
 import { buildMartReceipt, printMartReceipt, receiptBranch, receiptSettings } from "@/lib/receipt";
 import { cashierName, clearSession, getToken } from "@/lib/session";
@@ -578,6 +577,11 @@ export default function TillPage() {
   const itemCountLabel = Number.isInteger(itemCount) ? String(itemCount) : String(Math.round(itemCount * 1000) / 1000);
 
   useEffect(() => {
+    const methods = [
+      Number(cash) > 0 ? "Cash" : "",
+      Number(card) > 0 ? "Card" : "",
+      Number(transfer) > 0 ? (transferBank ? `Transfer ${transferBank}` : "Transfer") : "",
+    ].filter(Boolean);
     publishCustomerCart({
       lines: cart.map((line) => ({
         name: line.name,
@@ -585,8 +589,12 @@ export default function TillPage() {
         lineTotal: Number(line.unitPrice) * line.quantity,
       })),
       due,
+      cashier: displayName,
+      tendered,
+      change,
+      paymentMethod: methods.join(", "),
     });
-  }, [cart, due]);
+  }, [cart, due, displayName, cash, card, transfer, transferBank, tendered, change]);
 
   const lineInput = useMemo(
     () =>
@@ -1020,7 +1028,10 @@ export default function TillPage() {
   return (
     <div className="shell">
       <header className="top">
-        <strong>StayView Mart</strong>
+        <div className="till-brand">
+          <img src="/icon.png" alt="" />
+          <strong>StayView Mart</strong>
+        </div>
         <div className="row no-print">
           {!drawer ? (
             <>

@@ -183,6 +183,20 @@ function createMainWindow(propertyCode, explicitUrl) {
     },
   });
   mainWindow.loadURL(url);
+  mainWindow.webContents.setWindowOpenHandler(() => ({
+    action: "allow",
+    overrideBrowserWindowOptions: {
+      title: APP_NAME,
+      icon: windowIcon(),
+      autoHideMenuBar: hideAppMenu,
+      width: 1024,
+      height: 768,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    },
+  }));
   let signingOut = false;
   mainWindow.on("close", (event) => {
     if (signingOut || !mainWindow || mainWindow.isDestroyed()) return;

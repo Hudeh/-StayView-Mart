@@ -9,13 +9,17 @@ export type CustomerCartLine = {
 export type CustomerCartView = {
   lines: CustomerCartLine[];
   due: number;
+  cashier: string;
+  tendered: number;
+  change: number;
+  paymentMethod: string;
 };
 
 const KEY = "mart-customer-cart";
 const CHANNEL = "mart-customer-cart";
 const WINDOW_NAME = "mart-customer-display";
 
-const EMPTY: CustomerCartView = { lines: [], due: 0 };
+const EMPTY: CustomerCartView = { lines: [], due: 0, cashier: "", tendered: 0, change: 0, paymentMethod: "" };
 
 export function publishCustomerCart(view: CustomerCartView) {
   const payload = JSON.stringify(view);
@@ -37,6 +41,10 @@ export function readCustomerCart(): CustomerCartView {
         lineTotal: Number(line.lineTotal) || 0,
       })),
       due: Number(parsed.due) || 0,
+      cashier: String(parsed.cashier || ""),
+      tendered: Number(parsed.tendered) || 0,
+      change: Number(parsed.change) || 0,
+      paymentMethod: String(parsed.paymentMethod || ""),
     };
   } catch {
     return EMPTY;
